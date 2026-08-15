@@ -1,0 +1,127 @@
+---
+title: "Google Maps Scraper"
+description: "Collect Google Maps business listings into CSV, JSON or JSONL"
+---
+
+`gmaps-scrape` collects Google Maps business listings — name, address,
+coordinates, rating, review count, category, phone, website, price level and
+opening hours — and writes them to CSV, JSON or JSONL.
+
+Two backends produce identical records:
+
+<CardGroup cols={2}>
+  <Card title="Places API (New)" icon="key">
+    Official and supported. Needs an API key and is billed per request. Capped
+    at 60 results per text search.
+  </Card>
+  <Card title="Headless browser" icon="window">
+    No key required. Drives the Maps web UI with Playwright — slower,
+    best-effort, and sensitive to Google's markup changes.
+  </Card>
+</CardGroup>
+
+<Warning>
+  Scraping the Maps web UI is against Google's Terms of Service, and heavy use
+  gets rate-limited or blocked. Prefer the Places API for anything you rely on,
+  and keep the request rate polite.
+</Warning>
+
+## Install
+
+<CodeGroup>
+
+```bash pip
+pip install -r requirements.txt
+playwright install chromium   # only for the browser backend
+```
+
+```bash editable
+pip install -e .
+```
+
+</CodeGroup>
+
+## Usage
+
+<Steps>
+  <Step title="Set an API key (recommended)">
+    ```bash
+    export GOOGLE_MAPS_API_KEY=...
+    ```
+    Without one, `--engine auto` falls back to the browser backend.
+  </Step>
+  <Step title="Run a search">
+    ```bash
+    gmaps-scrape "coffee shops in Austin TX" -n 60 -o coffee.csv
+    ```
+  </Step>
+  <Step title="Or search around a point">
+    ```bash
+    gmaps-scrape "dentist" --near 30.2672,-97.7431 --radius 5000 -o dentists.json
+    ```
+  </Step>
+</Steps>
+
+Output goes to stdout when `-o` is omitted, so results pipe into other tools:
+
+```bash
+gmaps-scrape "bike shops in Austin" -f jsonl -q | jq -r 'select(.rating > 4.5) | .name'
+```
+
+## Options
+
+<ParamField path="--engine" type="auto | api | browser" default="auto">
+  `auto` uses the Places API when `GOOGLE_MAPS_API_KEY` is set, else the browser.
+</ParamField>
+
+<ParamField path="-n, --limit" type="integer" default="20">
+  Maximum results per query.
+</ParamField>
+
+<ParamField path="-f, --format" type="csv | json | jsonl">
+  Output format. Inferred from the `-o` file extension, otherwise `json`.
+</ParamField>
+
+<ParamField path="--details" type="flag">
+  Browser backend only. Opens each listing for phone, website, plus code and
+  hours — roughly a second per listing.
+</ParamField>
+
+<ParamField path="--near" type="LAT,LNG">
+  Biases an API text search, or restricts a nearby search, to a circle. Pair
+  with `--radius` (metres, default 5000).
+</ParamField>
+
+<ParamField path="--min-rating" type="float">
+  Drops lower-rated places.
+</ParamField>
+
+<ParamField path="--lang / --region" type="string">
+  Language and region codes, e.g. `--lang de --region DE`.
+</ParamField>
+
+## As a library
+
+```python
+from gmaps_scraper.places_api import PlacesApiClient
+from gmaps_scraper.export import write
+
+client = PlacesApiClient("YOUR_KEY")
+places = list(client.search_text("coffee shops in Austin TX", limit=40))
+write(places, "coffee.csv", "csv")
+```
+
+```python
+from gmaps_scraper.browser import BrowserScraper
+
+with BrowserScraper(headless=True) as scraper:
+    places = scraper.search("coffee shops in Austin TX", limit=20, details=True)
+```
+
+Both return `Place` records carrying a `source` field, so API and browser
+results stay distinguishable after they are merged and de-duplicated.
+
+<Note>
+  Full reference, troubleshooting for markup changes, and the test suite live in
+  `google-maps-scraper/README.md`.
+</Note>
