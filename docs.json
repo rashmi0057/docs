@@ -22,6 +22,12 @@
             ]
           },
           {
+            "group": "Tools",
+            "pages": [
+              "google-maps-scraper"
+            ]
+          },
+          {
             "group": "Essentials",
             "pages": [
               "essentials/markdown",
