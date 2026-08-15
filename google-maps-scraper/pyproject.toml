@@ -16,6 +16,7 @@ dev = ["pytest>=8.0"]
 
 [project.scripts]
 gmaps-scrape = "gmaps_scraper.cli:main"
+gmaps-sweep = "gmaps_scraper.sweep:main"
 
 [tool.setuptools]
 packages = ["gmaps_scraper"]

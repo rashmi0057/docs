@@ -100,6 +100,49 @@ gmaps-scrape "bike shops in Austin" -f jsonl -q | jq -r 'select(.rating > 4.5) |
   Language and region codes, e.g. `--lang de --region DE`.
 </ParamField>
 
+## Sweeping a whole town
+
+One search returns at most ~60 results (API) or ~120 (browser). Collecting
+*every* business in a town therefore means running thousands of narrower
+searches and merging them. `gmaps-sweep` builds that task list from a config,
+runs it, and checkpoints after each search so a multi-hour run survives being
+interrupted.
+
+`regions/odisha.json` ships configured for Bhubaneswar, Chandikhol, Dharmasala
+and Jaraka.
+
+```bash
+gmaps-sweep regions/odisha.json --dry-run --engine api    # cost it first
+gmaps-sweep regions/odisha.json --resolve-centers         # fill in coordinates
+gmaps-sweep regions/odisha.json --engine api --region IN -o outlets.csv
+```
+
+<Warning>
+  A town-wide sweep is a large job. Always check `--dry-run` first: it reports
+  the search count, a rough API cost, and an estimated browser runtime. Trim
+  the `categories` or `localities` lists to fit your budget.
+</Warning>
+
+Progress is written to `--state` (default `.sweep/`) as it goes, so `Ctrl-C`
+and rerun picks up where it stopped. Searches that errored are retried rather
+than skipped.
+
+<ParamField path="--mode" type="localities | grid | both" default="localities">
+  `localities` runs a text search per category × locality and works with both
+  engines. `grid` tiles the town with overlapping circles and runs a nearby
+  search per cell — API only, more complete, much larger.
+</ParamField>
+
+<ParamField path="--area / --category" type="string">
+  Limit the sweep to specific towns or categories. Repeatable — useful for a
+  small trial run before committing to the whole thing.
+</ParamField>
+
+<ParamField path="--state" type="path" default=".sweep">
+  Checkpoint directory holding `places.jsonl` and `state.json`. Delete it to
+  start the sweep over.
+</ParamField>
+
 ## As a library
 
 ```python

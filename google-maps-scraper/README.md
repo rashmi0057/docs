@@ -66,6 +66,48 @@ gmaps-scrape "bike shops in Austin" -f jsonl -q | jq -r 'select(.rating > 4.5) |
 | `--headful` | Browser only: show the window, useful when debugging selectors. |
 | `--proxy` / `--chromium` | Browser only: proxy server, or a Chromium binary to use instead of Playwright's. |
 
+## Sweeping a whole town
+
+One search returns at most ~60 results (API) or ~120 (browser), so "every
+business in this town" needs thousands of narrower searches merged together.
+`gmaps-sweep` generates that task list from a config, runs it, and checkpoints
+after every search so a multi-hour run can be interrupted and resumed.
+
+`regions/odisha.json` ships configured for Bhubaneswar, Chandikhol, Dharmasala
+and Jaraka — 55 Bhubaneswar localities, 3–4 per Jajpur town, and 122 business
+categories.
+
+```bash
+# Always cost the run first
+gmaps-sweep regions/odisha.json --dry-run --engine api
+
+# Fill in coordinates for towns that ship without them (needed for grid mode)
+gmaps-sweep regions/odisha.json --resolve-centers
+
+# Run it — safe to Ctrl-C and rerun; finished searches are skipped
+gmaps-sweep regions/odisha.json --engine api --region IN -o outlets.csv
+
+# One town, or one category, to sanity-check before committing
+gmaps-sweep regions/odisha.json --area "Jaraka, Jajpur, Odisha" -o jaraka.csv
+gmaps-sweep regions/odisha.json --category pharmacy --max-tasks 5
+```
+
+Two sweep modes:
+
+- `--mode localities` (default) — a text search per *category × locality*.
+  Works with both engines. Coverage depends on the locality list being good.
+- `--mode grid` — a nearby search per *category × map cell*, tiling the town
+  with overlapping circles. API only, more complete, and much larger. Needs
+  `center` and `radius_m`; tune density with `cell_radius_m`.
+
+Progress lives in `--state` (default `.sweep/`): `places.jsonl` grows as
+results arrive, `state.json` tracks finished searches. Delete that directory
+to start over. Searches that error are *not* marked done, so a rerun retries
+them.
+
+A run of this size is a real commitment — check `--dry-run` output before
+starting, and trim `categories` or `localities` to fit your budget.
+
 ## As a library
 
 ```python
@@ -94,6 +136,8 @@ Both return `Place` objects (see `gmaps_scraper/models.py`), which carry a
 - `browser.py` — drives Chromium: dismisses the consent interstitial, scrolls
   the results feed until it has enough cards, then extracts each card in one
   `page.evaluate` call. Every selector lives at the top of this module.
+- `sweep.py` / `grid.py` — town-wide sweeps: task generation, circle tiling,
+  checkpointing and resume.
 - `parsing.py` — turns scraped text into fields. Card layouts vary by business
   type and locale, so it classifies dot-separated tokens (price, rating,
   opening status, service, address, category) rather than assuming a fixed
@@ -109,7 +153,7 @@ pip install pytest playwright
 python -m pytest
 ```
 
-74 tests, no network access required. The browser tests run the real
+106 tests, no network access required. The browser tests run the real
 extraction JavaScript against fixture markup in headless Chromium, and skip
 themselves if Playwright or a Chromium build is missing.
 
