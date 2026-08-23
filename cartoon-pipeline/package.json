@@ -1,0 +1,52 @@
+{
+  "name": "cartoon-pipeline",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Automated animated cartoon pipeline: Gemini writes and voices it, Remotion animates and renders it, YouTube publishes it.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "doctor": "tsx src/cli/doctor.ts",
+    "bible": "tsx src/cli/bible.ts",
+    "script": "tsx src/cli/script.ts",
+    "art": "tsx src/cli/art.ts",
+    "voice": "tsx src/cli/voice.ts",
+    "lipsync": "tsx src/cli/lipsync.ts",
+    "audio": "tsx src/cli/audio.ts",
+    "build": "tsx src/cli/build.ts",
+    "render": "tsx src/cli/render.ts",
+    "publish": "tsx src/cli/publish.ts",
+    "run": "tsx src/cli/pipeline.ts",
+    "studio": "remotion studio remotion/src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "smoke": "tsx src/cli/smoke.ts",
+    "pipeline": "tsx src/cli/pipeline.ts"
+  },
+  "dependencies": {
+    "@google/genai": "^2.18.0",
+    "@remotion/bundler": "4.0.515",
+    "@remotion/cli": "4.0.515",
+    "@remotion/google-fonts": "4.0.515",
+    "@remotion/media-utils": "4.0.515",
+    "@remotion/renderer": "4.0.515",
+    "@remotion/transitions": "4.0.515",
+    "ffmpeg-static": "^5.2.0",
+    "googleapis": "^176.0.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "remotion": "4.0.515",
+    "sharp": "^0.35.3",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/react": "^19.2.0",
+    "tsx": "^4.23.12",
+    "typescript": "^5.9.0"
+  },
+  "overrides": {
+    "google-auth-library": "^10.9.1"
+  }
+}

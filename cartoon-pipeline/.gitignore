@@ -1,0 +1,11 @@
+node_modules/
+out/
+.env
+assets/music/*.mp3
+assets/sfx/*.wav
+!assets/**/.gitkeep
+client_secret*.json
+.youtube-token.json
+
+# Generated character art — rebuild with `npm run art`
+assets/rigs/

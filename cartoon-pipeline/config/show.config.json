@@ -1,0 +1,80 @@
+{
+  "series": {
+    "id": "lantern-street",
+    "title": "Lantern Street",
+    "logline": "A retired lighthouse keeper and a talking street lamp solve the small, strange problems of a seaside town that refuses to sleep.",
+    "audience": "general (all ages, no age-restricted themes)",
+    "tone": "warm, wry, gently absurd; character-driven comedy with a real emotional beat per episode",
+    "languageCode": "en-US",
+    "themes": ["found family", "small-town eccentricity", "the dignity of unglamorous work"],
+    "bannedTopics": ["graphic violence", "sexual content", "real public figures", "medical or financial advice", "hateful stereotypes"]
+  },
+  "format": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "targetMinutes": 22,
+    "actCount": 3,
+    "scenesPerAct": [4, 6, 4],
+    "wordsPerMinuteSpoken": 145,
+    "coldOpenSeconds": 35,
+    "creditsSeconds": 12
+  },
+  "artStyle": {
+    "prompt": "hand-painted 2D cartoon, thick confident ink outlines, flat cel shading with one soft gradient, muted seaside palette of teal, sand, brick red and warm lamp yellow, mid-century storybook illustration feel, no photorealism, no 3D render, no text or watermarks",
+    "negative": "photorealistic, 3d render, blurry, extra limbs, text, watermark, signature, low contrast, oversaturated neon",
+    "backgroundAspect": "16:9"
+  },
+  "characters": [
+    {
+      "id": "opal",
+      "name": "Opal Marsh",
+      "role": "lead",
+      "pronouns": "she/her",
+      "age": "68",
+      "description": "Retired lighthouse keeper. Short, broad-shouldered, silver bob cut, round wire glasses, mustard yellow fisherman's sweater, navy trousers, red rubber boots. Perpetually unimpressed expression that cracks into a huge grin.",
+      "voice": { "provider": "gemini", "name": "Sulafat", "styleDirection": "dry, gravelly, unhurried; lands jokes flat and lets them sit" },
+      "personality": "Blunt, practical, secretly sentimental. Solves problems with tools, not talk."
+    },
+    {
+      "id": "pip",
+      "name": "Pip",
+      "role": "lead",
+      "pronouns": "it/its",
+      "age": "unknown",
+      "description": "A cast-iron Victorian street lamp with an expressive glass-pane face, a curved neck it uses like a head, and two thin wrought-iron arms. Its flame brightens and dims with its mood. Green oxidized paint, brass fittings.",
+      "voice": { "provider": "gemini", "name": "Puck", "styleDirection": "bright, fast, over-eager; talks in bursts and trails off when embarrassed" },
+      "personality": "Anxious optimist. Knows every rumour on the street and cannot keep one."
+    },
+    {
+      "id": "harbormaster",
+      "name": "Desmond Quay",
+      "role": "recurring",
+      "pronouns": "he/him",
+      "age": "45",
+      "description": "Tall, gangly harbormaster in an oversized peacoat and captain's cap two sizes too big. Enormous moustache. Always carrying a clipboard he never reads.",
+      "voice": { "provider": "gemini", "name": "Charon", "styleDirection": "pompous, orotund, self-important; over-enunciates" },
+      "personality": "Officious, cowardly, ultimately kind. Cites regulations that do not exist."
+    }
+  ],
+  "models": {
+    "text": "gemini-2.5-pro",
+    "image": "gemini-2.5-flash-image",
+    "tts": "gemini-2.5-pro-preview-tts"
+  },
+  "captions": {
+    "enabled": true,
+    "style": "karaoke",
+    "maxWordsPerCue": 4
+  },
+  "music": {
+    "duckDb": -14,
+    "bedVolumeDb": -22
+  },
+  "monetization": {
+    "requireHumanReview": true,
+    "maxTitleSimilarity": 0.55,
+    "maxPremiseSimilarity": 0.6,
+    "minOriginalNarrativeScore": 7
+  }
+}
