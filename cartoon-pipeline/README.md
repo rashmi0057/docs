@@ -72,6 +72,46 @@ Without Rhubarb the built-in estimator produces mouth cues from the script
 text. It is deterministic, dependency-free, and reads as talking at 30 fps.
 Install Rhubarb when you want it to read as *acting*.
 
+### Windows
+
+Everything works on Windows, with three things worth knowing up front.
+
+**Clone somewhere short.** `node_modules` under Remotion gets deep, and
+Windows' 260-character path limit is easy to hit:
+
+```powershell
+E:
+cd \
+git clone https://github.com/rashmi0057/docs.git youtube
+cd E:\youtube\cartoon-pipeline
+npm install
+copy .env.example .env
+npm run doctor
+```
+
+If npm still complains about long paths, enable them once as admin:
+
+```powershell
+git config --system core.longpaths true
+New-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem" `
+  -Name LongPathsEnabled -Value 1 -PropertyType DWORD -Force
+```
+
+**Symlinks.** The build step links each episode's assets into a public dir
+Remotion can serve. On Windows it uses directory junctions, which do *not*
+need admin rights, and falls back to copying if even that is blocked. Nothing
+to configure.
+
+**ffmpeg.** Nothing to install — `ffmpeg-static` ships a Windows binary and
+the pipeline finds it. Install a system ffmpeg only if you want your own
+build, then set `FFMPEG_PATH`.
+
+Optional extras: Rhubarb ships a Windows build (unzip it and set
+`RHUBARB_PATH` to `rhubarb.exe`), and edge-tts is `pip install edge-tts`.
+
+Use PowerShell rather than `cmd`, and note that npm flags need the extra
+`--` you already see in the commands below.
+
 ---
 
 ## Configure your show

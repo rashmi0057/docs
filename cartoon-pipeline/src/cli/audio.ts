@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { loadEnv } from '../core/env.ts';
 import { parseArgs } from '../core/args.ts';
 import { log } from '../core/log.ts';
@@ -31,14 +32,14 @@ async function main() {
   const music = musicLibrary();
   if (!music.length) log.dim('empty');
   for (const t of music) {
-    log.info(t.file.split('/').pop()!);
+    log.info(path.basename(t.file));
     log.dim(t.license ? attributionLine(t.license) : '⚠ no licence sidecar — add a .json next to the file');
   }
 
   log.step('Sound effects');
   const sfx = sfxLibrary();
   if (!sfx.length) log.dim('empty');
-  for (const t of sfx) log.info(`${t.file.split('/').pop()}${t.license ? '' : '  ⚠ no licence sidecar'}`);
+  for (const t of sfx) log.info(`${path.basename(t.file)}${t.license ? '' : '  ⚠ no licence sidecar'}`);
 
   log.step('Free sources');
   console.log(printSourceGuide('music'));

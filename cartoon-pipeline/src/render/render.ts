@@ -127,7 +127,17 @@ export async function renderEpisode(opts: RenderOptions): Promise<string> {
 
   log.step('Joining chunks');
   const listFile = path.join(chunkDir, 'concat.txt');
-  fs.writeFileSync(listFile, chunkFiles.map((f) => `file '${f.replace(/'/g, "'\\''")}'`).join('\n'));
+  /*
+   * Basenames, not absolute paths. ffmpeg's concat demuxer resolves relative
+   * entries against the list file's own directory, and the chunks are always
+   * its siblings. An absolute Windows path would be mangled here, because the
+   * demuxer treats a backslash as an escape character: E:\\youtube\\out would
+   * be read as E:youtubeout. Single quotes still need escaping either way.
+   */
+  fs.writeFileSync(
+    listFile,
+    chunkFiles.map((f) => `file '${path.basename(f).replace(/'/g, "'\\''")}'`).join('\n'),
+  );
 
   const out = opts.previewSeconds
     ? path.join(ep.root(episodeNumber), `preview-${opts.previewSeconds}s.mp4`)
