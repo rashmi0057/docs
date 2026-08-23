@@ -65,6 +65,7 @@ your show bible and your audio library, and names the fix for anything missing.
 | **Rhubarb Lip Sync** | no | real audio-driven visemes | free — [releases](https://github.com/DanielSWolf/rhubarb-lip-sync/releases) |
 | **edge-tts** | no | free fallback voices | free — `pip install edge-tts` |
 | **Freesound key** | no | auto-fetch CC0 sound effects | free |
+| **Higgsfield key** | no | generated video for wordless shots | subscription |
 | **YouTube OAuth** | only to publish | uploading | free |
 
 Without Rhubarb the built-in estimator produces mouth cues from the script
@@ -222,36 +223,81 @@ Defaults to **private**. Going public is a deliberate flag.
 
 ---
 
-## Veo 3
+## Generated video: Veo 3 and Higgsfield
 
-Veo generates ~8-second clips with genuinely good motion and native audio.
-What it cannot do is keep a character on-model across 22 minutes or lip-sync
-to a script you already wrote and voiced. So it is used the way a real
-production uses second unit: **establishing shots, montages, wordless action —
-never dialogue.**
+Both are wired in behind one abstraction (`src/art/motion.ts`), and both are
+**second unit only** — establishing shots, montages, wordless action. Neither
+can hold a character on-model for 22 minutes or lip-sync to dialogue you have
+already written and voiced, so any scene the model marks for generated video
+but *gives dialogue to* is forced back to `puppet`. Unsynced mouths are worse
+than a still plate.
 
-The scene schema has a `motion` field. Gemini picks it while writing, and any
-scene that comes back marked `veo` but *has dialogue* is forced back to
-`puppet`, because unsynced mouths are worse than a still plate.
+```bash
+MOTION_PROVIDER=higgsfield   # none | veo | higgsfield
+```
+
+Unset, it auto-picks whatever is configured, preferring Higgsfield because a
+flat subscription beats metered billing. With nothing configured those scenes
+render as plates with a Remotion camera move — free, and a perfectly good
+establishing shot. A failed generation falls back to the plate automatically.
+
+### Higgsfield
+
+[Higgsfield](https://higgsfield.ai) is an aggregator: Sora 2, Veo 3.1,
+Kling 3.0, Seedance and others behind **one subscription and one async API**,
+plus its own camera controls and character tooling. For this pipeline that is
+a better shape than calling Veo directly — one credit pool, and a choice of
+model per shot.
+
+```bash
+HF_KEY="your-api-key:your-api-secret"        # from https://cloud.higgsfield.ai/
+HIGGSFIELD_VIDEO_APPLICATION=...             # from https://docs.higgsfield.ai/docs
+HIGGSFIELD_IMAGE_APPLICATION=bytedance/seedream/v4/text-to-image
+```
+
+**Application ids are configuration, not constants.** Higgsfield adds and
+renames models often, so the pipeline never hard-codes one — you copy the id
+you want from their docs. Anything model-specific (resolution, duration, a
+camera preset) goes in `higgsfield.arguments` in the show bible and is merged
+into every request:
+
+```jsonc
+"higgsfield": {
+  "videoApplication": "…",
+  "imageApplication": "bytedance/seedream/v4/text-to-image",
+  "arguments": { "resolution": "1080p", "duration": 5 }
+}
+```
+
+The client (`src/art/higgsfield.ts`) is written against the official Python
+SDK's source, so the transport is the real one: `Authorization: Key key:secret`
+(not Bearer), `POST /{application}` returning a request id, polling
+`GET {status_url}` until `completed`, and the presigned
+`POST /files/generate-upload-url` → `PUT` flow for uploads. Background plates
+are uploaded and used as the image-to-video conditioning frame, which is what
+keeps a generated shot in the same art direction as the rest of the episode.
+`npm test` covers all of that against a mocked server.
+
+Higgsfield can also paint background plates and thumbnails — set
+`IMAGE_PROVIDER=higgsfield`. Character art always stays on Gemini regardless,
+because only Gemini can *edit* a reference image, and that editing step is the
+entire consistency mechanism.
+
+### Veo 3
 
 ```bash
 VEO_ENABLED=true
 VEO_TIER=fast          # or "quality"
 ```
 
-Off by default, and off costs you nothing — those scenes render as plates with
-a camera move, which is a perfectly good establishing shot. Veo clips are
-conditioned on the scene's background plate so they match the episode's art
-direction, and a failed Veo generation falls back to the plate automatically.
+Veo clips are conditioned on the scene's background plate for the same reason.
 
 > **Cost, plainly:** Veo through the Gemini *API* is billed per second of
 > generated video and needs a paid key. A Google AI Pro or Ultra subscription
 > covers Veo in the Gemini app and Flow — **not** the API. If your Gemini Pro
-> access is the subscription, either leave `VEO_ENABLED=false` or generate
-> clips by hand in Flow and drop them in `out/ep-NNN/veo/<sceneId>.mp4`, where
-> the pipeline will find them.
-
----
+> access is the subscription, either use Higgsfield instead, leave
+> `VEO_ENABLED=false`, or generate clips by hand in Flow and drop them in
+> `out/ep-NNN/veo/<sceneId>.mp4`, where the pipeline will find them.
 
 ## Free asset sources
 
@@ -339,6 +385,7 @@ altered content. Clearly stylised animation generally does not require it.
 npm run doctor                     what works, what's missing, how to fix it
 npm run bible [--voices|--sources] the show at a glance
 npm run smoke                      render path check, offline, zero API calls
+npm test                           unit tests (Higgsfield client transport)
 
 npm run script  -- --topic "…"     write + gate one episode
 npm run art     -- --ep N          rigs, plates, Veo clips
@@ -387,6 +434,13 @@ rebuild the whole rig from a fresh reference.
 automatically. Character rigs cannot fall back; wait for the quota, or set a
 paid key.
 
+**Higgsfield returns 404 on submit** — the application id is wrong or has been
+renamed. Ids are not stable; re-copy it from
+[docs.higgsfield.ai](https://docs.higgsfield.ai/docs).
+
+**Higgsfield job finishes as `nsfw`** — the prompt tripped their filter.
+Rewrite the scene's `veoPrompt` or its background description.
+
 ---
 
 ## Layout
@@ -396,7 +450,8 @@ config/show.config.json   the entire show definition
 src/
   core/                   types, config, Gemini client, WAV, exec
   script/                 outline → scenes, originality gate, ledger
-  art/                    rigs, backgrounds, Veo, image providers
+  art/                    rigs, backgrounds, image + motion providers
+                          (veo.ts, higgsfield.ts, motion.ts)
   voice/                  TTS providers, per-line recording
   lipsync/                Rhubarb wrapper + estimator
   audio/                  free source registry, licence tracking

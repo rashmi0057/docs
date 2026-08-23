@@ -77,6 +77,7 @@ export async function buildBackgrounds(
         width: cfg.format.width,
         height: cfg.format.height,
         label: `plate ${scene.id}`,
+        cfg,
       });
       // Plates are rendered oversized so the camera can push in without
       // hitting the edge of the image.

@@ -77,6 +77,7 @@ export async function buildThumbnail(
     label: 'thumbnail',
     width: W,
     height: H,
+    cfg,
     prompt: [
       metadata.thumbnailPrompt,
       '',

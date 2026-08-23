@@ -22,7 +22,8 @@
     "studio": "remotion studio remotion/src/index.ts",
     "typecheck": "tsc --noEmit",
     "smoke": "tsx src/cli/smoke.ts",
-    "pipeline": "tsx src/cli/pipeline.ts"
+    "pipeline": "tsx src/cli/pipeline.ts",
+    "test": "tsx --test test/*.test.ts"
   },
   "dependencies": {
     "@google/genai": "^2.18.0",

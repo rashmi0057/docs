@@ -1,5 +1,7 @@
 import { generateImage } from '../core/gemini.ts';
 import { log } from '../core/log.ts';
+import { run as hfRun, extractMediaUrl, higgsfieldEnabled } from './higgsfield.ts';
+import type { ShowConfig } from '../core/types.ts';
 
 /*
  * Free image sources, in preference order.
@@ -7,18 +9,25 @@ import { log } from '../core/log.ts';
  *  1. gemini      — best quality and the only one that can *edit* a reference
  *                   image, which is what keeps characters on-model. Free tier
  *                   has a daily cap.
- *  2. pollinations— completely free, no API key, no cap. Text-to-image only,
+ *  2. higgsfield — Seedream/Nano-Banana and friends on one subscription.
+ *                   Text-to-image only here, so backgrounds and thumbnails.
+ *  3. pollinations— completely free, no API key, no cap. Text-to-image only,
  *                   so it is used for background plates when Gemini is out of
  *                   quota. Never used for character art.
  *
- * Set IMAGE_PROVIDER=pollinations to force the free path for a whole run.
+ * Character art always goes through Gemini regardless, because only Gemini
+ * can *edit* a reference image, and that editing step is the entire
+ * consistency mechanism.
+ *
+ * Set IMAGE_PROVIDER to force one path for a whole run.
  */
 
-export type ImageProvider = 'gemini' | 'pollinations';
+export type ImageProvider = 'gemini' | 'pollinations' | 'higgsfield';
 
 export function preferredProvider(): ImageProvider {
   const p = (process.env.IMAGE_PROVIDER ?? 'gemini').toLowerCase();
-  return p === 'pollinations' ? 'pollinations' : 'gemini';
+  if (p === 'pollinations' || p === 'higgsfield') return p;
+  return 'gemini';
 }
 
 const QUOTA_ERROR = /429|RESOURCE_EXHAUSTED|quota/i;
@@ -45,6 +54,36 @@ export async function pollinations(opts: {
   return buf;
 }
 
+/** Higgsfield text-to-image. Application id comes from the show bible. */
+async function higgsfieldImage(opts: {
+  prompt: string;
+  cfg: ShowConfig;
+  label?: string;
+}): Promise<Buffer> {
+  const application = process.env.HIGGSFIELD_IMAGE_APPLICATION || opts.cfg.higgsfield.imageApplication;
+  if (!application) {
+    throw new Error(
+      'No Higgsfield image application configured. Pick one from https://docs.higgsfield.ai/docs ' +
+      '(for example bytedance/seedream/v4/text-to-image) and set HIGGSFIELD_IMAGE_APPLICATION, ' +
+      'or higgsfield.imageApplication in the show bible.',
+    );
+  }
+  const result = await hfRun({
+    application,
+    arguments: {
+      prompt: opts.prompt,
+      aspect_ratio: opts.cfg.artStyle.backgroundAspect,
+      ...opts.cfg.higgsfield.arguments,
+    },
+    label: opts.label ?? 'image',
+  });
+  const url = extractMediaUrl(result, 'image');
+  if (!url) throw new Error('Higgsfield completed but returned no image URL.');
+  const res = await fetch(url, { signal: AbortSignal.timeout(120_000) });
+  if (!res.ok) throw new Error(`Higgsfield image download ${res.status}`);
+  return Buffer.from(await res.arrayBuffer());
+}
+
 /**
  * Generate a background plate, falling back to the free provider when the
  * Gemini image quota runs out mid-episode. A 22-minute episode needs ~14
@@ -57,8 +96,19 @@ export async function generatePlate(opts: {
   height: number;
   seed?: number;
   label?: string;
+  cfg?: ShowConfig;
 }): Promise<{ buffer: Buffer; provider: ImageProvider }> {
-  if (preferredProvider() === 'gemini') {
+  const preferred = preferredProvider();
+
+  if (preferred === 'higgsfield' && opts.cfg && higgsfieldEnabled()) {
+    try {
+      return { buffer: await higgsfieldImage({ prompt: opts.prompt, cfg: opts.cfg, label: opts.label }), provider: 'higgsfield' };
+    } catch (err) {
+      log.warn(`Higgsfield image failed (${err instanceof Error ? err.message.slice(0, 90) : ''}) — falling back.`);
+    }
+  }
+
+  if (preferred === 'gemini' || preferred === 'higgsfield') {
     try {
       const buffer = await generateImage({ model: opts.model, prompt: opts.prompt, label: opts.label });
       return { buffer, provider: 'gemini' };

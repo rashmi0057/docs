@@ -6,8 +6,18 @@
     "audience": "general (all ages, no age-restricted themes)",
     "tone": "warm, wry, gently absurd; character-driven comedy with a real emotional beat per episode",
     "languageCode": "en-US",
-    "themes": ["found family", "small-town eccentricity", "the dignity of unglamorous work"],
-    "bannedTopics": ["graphic violence", "sexual content", "real public figures", "medical or financial advice", "hateful stereotypes"]
+    "themes": [
+      "found family",
+      "small-town eccentricity",
+      "the dignity of unglamorous work"
+    ],
+    "bannedTopics": [
+      "graphic violence",
+      "sexual content",
+      "real public figures",
+      "medical or financial advice",
+      "hateful stereotypes"
+    ]
   },
   "format": {
     "width": 1920,
@@ -15,7 +25,11 @@
     "fps": 30,
     "targetMinutes": 22,
     "actCount": 3,
-    "scenesPerAct": [4, 6, 4],
+    "scenesPerAct": [
+      4,
+      6,
+      4
+    ],
     "wordsPerMinuteSpoken": 145,
     "coldOpenSeconds": 35,
     "creditsSeconds": 12
@@ -33,7 +47,11 @@
       "pronouns": "she/her",
       "age": "68",
       "description": "Retired lighthouse keeper. Short, broad-shouldered, silver bob cut, round wire glasses, mustard yellow fisherman's sweater, navy trousers, red rubber boots. Perpetually unimpressed expression that cracks into a huge grin.",
-      "voice": { "provider": "gemini", "name": "Sulafat", "styleDirection": "dry, gravelly, unhurried; lands jokes flat and lets them sit" },
+      "voice": {
+        "provider": "gemini",
+        "name": "Sulafat",
+        "styleDirection": "dry, gravelly, unhurried; lands jokes flat and lets them sit"
+      },
       "personality": "Blunt, practical, secretly sentimental. Solves problems with tools, not talk."
     },
     {
@@ -43,7 +61,11 @@
       "pronouns": "it/its",
       "age": "unknown",
       "description": "A cast-iron Victorian street lamp with an expressive glass-pane face, a curved neck it uses like a head, and two thin wrought-iron arms. Its flame brightens and dims with its mood. Green oxidized paint, brass fittings.",
-      "voice": { "provider": "gemini", "name": "Puck", "styleDirection": "bright, fast, over-eager; talks in bursts and trails off when embarrassed" },
+      "voice": {
+        "provider": "gemini",
+        "name": "Puck",
+        "styleDirection": "bright, fast, over-eager; talks in bursts and trails off when embarrassed"
+      },
       "personality": "Anxious optimist. Knows every rumour on the street and cannot keep one."
     },
     {
@@ -53,7 +75,11 @@
       "pronouns": "he/him",
       "age": "45",
       "description": "Tall, gangly harbormaster in an oversized peacoat and captain's cap two sizes too big. Enormous moustache. Always carrying a clipboard he never reads.",
-      "voice": { "provider": "gemini", "name": "Charon", "styleDirection": "pompous, orotund, self-important; over-enunciates" },
+      "voice": {
+        "provider": "gemini",
+        "name": "Charon",
+        "styleDirection": "pompous, orotund, self-important; over-enunciates"
+      },
       "personality": "Officious, cowardly, ultimately kind. Cites regulations that do not exist."
     }
   ],
@@ -61,6 +87,11 @@
     "text": "gemini-2.5-pro",
     "image": "gemini-2.5-flash-image",
     "tts": "gemini-2.5-pro-preview-tts"
+  },
+  "higgsfield": {
+    "videoApplication": "",
+    "imageApplication": "",
+    "arguments": {}
   },
   "captions": {
     "enabled": true,

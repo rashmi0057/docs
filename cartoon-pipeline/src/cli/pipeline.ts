@@ -9,7 +9,7 @@ import { checkOriginality, ledgerEntryFor } from '../script/originality.ts';
 import { nextEpisodeNumber, upsertLedger } from '../script/ledger.ts';
 import { buildAllRigs } from '../art/rig.ts';
 import { buildBackgrounds } from '../art/backgrounds.ts';
-import { generateVeoClip, veoEnabled, veoPromptFor } from '../art/veo.ts';
+import { generateSceneClip, motionProvider } from '../art/motion.ts';
 import { recordEpisode } from '../voice/record.ts';
 import { buildTimeline } from '../build/timeline.ts';
 import { renderEpisode } from '../render/render.ts';
@@ -58,19 +58,17 @@ async function main() {
   writeJson(path.join(ep.root(n), 'backgrounds.json'), backgrounds);
 
   const veoClips: Record<string, string> = {};
-  const veoScenes = episode.scenes.filter((s) => s.motion === 'veo');
-  if (veoScenes.length && veoEnabled()) {
+  const motionScenes = episode.scenes.filter((s) => s.motion === 'veo');
+  if (motionScenes.length && motionProvider() !== 'none') {
     const dir = ensureDir(path.join(ep.root(n), 'veo'));
-    for (const scene of veoScenes) {
+    for (const scene of motionScenes) {
       try {
-        veoClips[scene.id] = await generateVeoClip({
-          prompt: veoPromptFor(scene, cfg),
-          imageFile: backgrounds[scene.id],
-          negativePrompt: cfg.artStyle.negative,
-          outFile: path.join(dir, `${scene.id}.mp4`),
+        const file = await generateSceneClip({
+          scene, cfg, plateFile: backgrounds[scene.id], outFile: path.join(dir, `${scene.id}.mp4`),
         });
+        if (file) veoClips[scene.id] = file;
       } catch (err) {
-        log.warn(`Veo failed for ${scene.id} — falling back to the still plate. ${err instanceof Error ? err.message : ''}`);
+        log.warn(`${motionProvider()} failed for ${scene.id} — falling back to the still plate. ${err instanceof Error ? err.message : ''}`);
       }
     }
     writeJson(path.join(ep.root(n), 'veo-clips.json'), veoClips);

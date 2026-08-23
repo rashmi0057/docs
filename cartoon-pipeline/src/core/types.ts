@@ -56,6 +56,19 @@ export const ShowConfigSchema = z.object({
     image: z.string(),
     tts: z.string(),
   }),
+  /**
+   * Higgsfield (higgsfield.ai) — optional. Application ids are configuration
+   * rather than constants because Higgsfield adds and renames models often;
+   * copy the id you want from https://docs.higgsfield.ai/docs.
+   */
+  higgsfield: z.object({
+    /** e.g. a text-to-video or image-to-video application id. */
+    videoApplication: z.string().default(''),
+    /** e.g. "bytedance/seedream/v4/text-to-image" */
+    imageApplication: z.string().default(''),
+    /** Merged into every request — resolution, duration, model-specific fields. */
+    arguments: z.record(z.string(), z.unknown()).default({}),
+  }).default({ videoApplication: '', imageApplication: '', arguments: {} }),
   captions: z.object({
     enabled: z.boolean().default(true),
     style: z.enum(['karaoke', 'block', 'off']).default('karaoke'),

@@ -6,7 +6,7 @@ import { log } from '../core/log.ts';
 import { ep, readJson, exists, ensureDir, writeJson } from '../core/paths.ts';
 import { buildAllRigs } from '../art/rig.ts';
 import { buildBackgrounds } from '../art/backgrounds.ts';
-import { generateVeoClip, veoEnabled, veoPromptFor } from '../art/veo.ts';
+import { generateSceneClip, motionProvider } from '../art/motion.ts';
 import { nextEpisodeNumber } from '../script/ledger.ts';
 import type { Episode } from '../core/types.ts';
 
@@ -33,30 +33,32 @@ async function main() {
   const backgrounds = await buildBackgrounds(episode, cfg, force);
   writeJson(path.join(ep.root(episodeNumber), 'backgrounds.json'), backgrounds);
 
-  // Veo clips for the wordless scenes, if enabled.
-  const veoScenes = episode.scenes.filter((s) => s.motion === 'veo');
-  if (veoScenes.length && veoEnabled()) {
-    log.step(`Generating ${veoScenes.length} Veo clip(s)`);
+  // Generated video for the wordless scenes, if a motion provider is set up.
+  const motionScenes = episode.scenes.filter((s) => s.motion === 'veo');
+  const provider = motionProvider();
+
+  if (motionScenes.length && provider !== 'none') {
+    log.step(`Generating ${motionScenes.length} clip(s) via ${provider}`);
     const dir = ensureDir(path.join(ep.root(episodeNumber), 'veo'));
     const clips: Record<string, string> = {};
-    for (const scene of veoScenes) {
+    for (const scene of motionScenes) {
       try {
-        clips[scene.id] = await generateVeoClip({
-          prompt: veoPromptFor(scene, cfg),
-          imageFile: backgrounds[scene.id],
-          negativePrompt: cfg.artStyle.negative,
-          aspectRatio: '16:9',
+        const file = await generateSceneClip({
+          scene,
+          cfg,
+          plateFile: backgrounds[scene.id],
           outFile: path.join(dir, `${scene.id}.mp4`),
         });
+        if (file) clips[scene.id] = file;
       } catch (err) {
-        // A failed Veo shot falls back to the still plate with a camera move,
+        // A failed clip falls back to the still plate with a camera move,
         // which is a perfectly good establishing shot.
-        log.warn(`Veo failed for ${scene.id}: ${err instanceof Error ? err.message : String(err)} — using the still plate.`);
+        log.warn(`${provider} failed for ${scene.id}: ${err instanceof Error ? err.message : String(err)} — using the still plate.`);
       }
     }
     writeJson(path.join(ep.root(episodeNumber), 'veo-clips.json'), clips);
-  } else if (veoScenes.length) {
-    log.dim(`${veoScenes.length} scene(s) marked for Veo; VEO_ENABLED is off, so they render as plates with a camera move.`);
+  } else if (motionScenes.length) {
+    log.dim(`${motionScenes.length} scene(s) marked for generated video, but no motion provider is configured — they render as plates with a camera move.`);
   }
 
   log.ok('art complete');

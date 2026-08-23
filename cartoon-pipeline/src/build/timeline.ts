@@ -4,7 +4,7 @@ import { ep, writeJson, exists } from '../core/paths.ts';
 import { loadRig } from '../art/rig.ts';
 import { pickMusicBed } from '../audio/library.ts';
 import { preparePublicDir, publicDirFor, toPublicPath } from './publicDir.ts';
-import { VEO_CLIP_SECONDS } from '../art/veo.ts';
+import { clipSeconds } from '../art/motion.ts';
 import type {
   Episode, RigAsset, ShowConfig, Timeline, TimelineLine, TimelineScene, VoiceClip,
 } from '../core/types.ts';
@@ -65,10 +65,10 @@ export function buildTimeline(input: BuildTimelineInput): Timeline {
     });
 
     const spoken = offset + (isVeo ? 0 : SCENE_TAIL_OUT);
-    // A Veo clip is a fixed 8 seconds and OffthreadVideo does not loop, so
-    // a Veo scene never outlives its clip.
+    // OffthreadVideo does not loop, so a generated-video scene must never
+    // outlive its clip. Clip length depends on the motion provider.
     const sceneSeconds = isVeo
-      ? Math.min(VEO_CLIP_SECONDS, Math.max(scene.wordlessSeconds || 6, 4))
+      ? Math.min(clipSeconds(cfg), Math.max(scene.wordlessSeconds || 6, 4))
       : spoken;
     const durationInFrames = sec(sceneSeconds, fps);
 

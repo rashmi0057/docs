@@ -5,6 +5,8 @@ import { log } from '../core/log.ts';
 import { musicLibrary, sfxLibrary, ensureLibraryDirs } from '../audio/library.ts';
 import { printSourceGuide } from '../audio/sources.ts';
 import { veoEnabled, veoModel } from '../art/veo.ts';
+import { motionProvider } from '../art/motion.ts';
+import { higgsfieldEnabled } from '../art/higgsfield.ts';
 import { preferredProvider } from '../art/providers.ts';
 import { freesoundKey } from '../audio/freesound.ts';
 
@@ -48,12 +50,32 @@ async function main() {
     log.err(`show bible invalid: ${err instanceof Error ? err.message : String(err)}`);
   }
 
-  log.step('Veo 3');
-  if (veoEnabled()) {
-    log.ok(`enabled — ${veoModel()}`);
-    log.warn('Veo bills per second of generated video through the Gemini API. A Google AI Pro subscription covers the Gemini app and Flow, not the API.');
+  log.step('Motion provider (wordless shots only)');
+  const provider = motionProvider();
+  log.info(`active: ${provider}`);
+
+  if (higgsfieldEnabled()) {
+    const cfg2 = loadConfig();
+    const video = process.env.HIGGSFIELD_VIDEO_APPLICATION || cfg2.higgsfield.videoApplication;
+    const image = process.env.HIGGSFIELD_IMAGE_APPLICATION || cfg2.higgsfield.imageApplication;
+    log.ok('Higgsfield credentials found');
+    video
+      ? log.dim(`video application: ${video}`)
+      : log.warn('No Higgsfield video application set — pick one from https://docs.higgsfield.ai/docs and set HIGGSFIELD_VIDEO_APPLICATION.');
+    log.dim(image ? `image application: ${image}` : 'image application: not set (backgrounds stay on Gemini)');
   } else {
-    log.dim('disabled (VEO_ENABLED=true to turn on). Everything renders through the puppet system at no extra cost.');
+    log.dim('Higgsfield: no credentials (set HF_KEY, or HF_API_KEY + HF_API_SECRET)');
+  }
+
+  if (veoEnabled()) {
+    log.ok(`Veo enabled — ${veoModel()}`);
+    log.warn('Veo bills per second through the Gemini API. A Google AI Pro subscription covers the Gemini app and Flow, not the API.');
+  } else {
+    log.dim('Veo: disabled (VEO_ENABLED=true to turn on)');
+  }
+
+  if (provider === 'none') {
+    log.dim('No provider configured — wordless scenes render as plates with a camera move, at no cost.');
   }
 
   log.step('Audio library');
